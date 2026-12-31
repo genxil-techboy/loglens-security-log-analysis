@@ -1,5 +1,6 @@
 """LogLens Flask API with streaming chunked uploads and async job execution."""
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -9,10 +10,10 @@ import uuid
 from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 
-from starter.core import analyze_file, load_fixture
+from starter.core import analyze_file
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 # Limit uploads to 500 MB (streamed to disk in chunks, not RAM)
 app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024
@@ -22,6 +23,15 @@ JOBS: dict[str, dict] = {}
 JOBS_LOCK = threading.Lock()
 CHUNK_SIZE = 1024 * 1024  # 1 MB chunks
 ROOT = Path(__file__).resolve().parent
+
+
+@app.after_request
+def add_cors_headers(response):
+    """Ensure CORS headers are present on all API responses, including errors."""
+    response.headers.setdefault("Access-Control-Allow-Origin", "*")
+    response.headers.setdefault("Access-Control-Allow-Headers", "Content-Type, Authorization")
+    response.headers.setdefault("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+    return response
 
 
 def _run_analysis_job(job_id: str, file_path: str, cleanup: bool = True) -> None:
@@ -171,8 +181,6 @@ def export_job(job_id: str):
     if job["status"] != "completed" or not job["report"]:
         return jsonify({"error": "Report is not ready yet"}), 409
 
-    import json
-
     body = json.dumps(job["report"], indent=2)
     return Response(
         body,
@@ -184,4 +192,8 @@ def export_job(job_id: str):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
+        debug=os.environ.get("FLASK_DEBUG") == "1",
+    )
