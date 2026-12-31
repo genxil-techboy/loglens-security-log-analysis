@@ -294,10 +294,16 @@ const styles = {
     display: "flex",
     flexWrap: "wrap",
     gap: 12,
-    justifyContent: "space-between",
+    justifyContent: "center",
     alignItems: "center",
   },
-  uploadForm: { display: "flex", gap: 10, alignItems: "center" },
+  uploadForm: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   primaryBtn: {
     padding: "8px 16px",
     background: "#2563eb",
@@ -354,7 +360,7 @@ const styles = {
     color: "#4b5563",
   },
   td: { borderBottom: "1px solid #f3f4f6", padding: "8px 6px" },
-  infoText: { margin: "12px 0 0", color: "#2563eb", fontSize: 14 },
-  errorText: { margin: "12px 0 0", color: "#dc2626", fontSize: 14 },
+  infoText: { margin: "12px 0 0", color: "#2563eb", fontSize: 14, textAlign: "center" },
+  errorText: { margin: "12px 0 0", color: "#dc2626", fontSize: 14, textAlign: "center" },
   note: { marginTop: 10, fontSize: 12, color: "#6b7280" },
 };
