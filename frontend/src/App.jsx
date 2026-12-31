@@ -120,6 +120,7 @@ export default function App() {
             <input
               type="file"
               accept=".log,.txt"
+              style={{ maxWidth: 210 }}
               onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
             />
             <button type="submit" style={styles.primaryBtn}>
@@ -257,6 +258,7 @@ const styles = {
   page: {
     fontFamily: "system-ui, sans-serif",
     maxWidth: 1100,
+    width: "100%",
     margin: "0 auto",
     padding: 24,
     background: "#f7f8fa",
