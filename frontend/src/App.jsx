@@ -11,6 +11,17 @@ import {
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
+const toBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      resolve(result.includes(",") ? result.split(",")[1] : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
 export default function App() {
   const [jobId, setJobId] = useState(null);
   const [status, setStatus] = useState("idle");
@@ -75,13 +86,15 @@ export default function App() {
     setReport(null);
     setStatus("queued");
 
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-
     try {
+      const content_b64 = await toBase64(selectedFile);
       const res = await fetch(`${API_BASE}/api/upload`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: selectedFile.name,
+          content_b64,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {

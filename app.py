@@ -1,4 +1,5 @@
 """LogLens Flask API with streaming chunked uploads and async job execution."""
+import base64
 from datetime import datetime, timezone
 import json
 import os
@@ -110,33 +111,58 @@ def load_demo():
 
 @app.post("/api/upload")
 def upload_log():
-    """Stream an uploaded .log/.txt file to a temp file in 1 MB chunks."""
-    if "file" not in request.files:
-        return jsonify({"error": "Missing 'file' field in multipart upload"}), 400
+    """Accept either multipart file upload or Base64-encoded JSON payload."""
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+        filename = data.get("filename", "upload.log")
+        content_b64 = data.get("content_b64", "")
+        if not content_b64:
+            return jsonify({"error": "No file content provided"}), 400
 
-    uploaded = request.files["file"]
-    if not uploaded.filename:
-        return jsonify({"error": "No file selected"}), 400
+        ext = Path(filename).suffix.lower()
+        if ext not in {".log", ".txt"}:
+            return jsonify({"error": "Only .log and .txt files are allowed"}), 400
 
-    allowed_ext = {".log", ".txt"}
-    ext = Path(uploaded.filename).suffix.lower()
-    if ext not in allowed_ext:
-        return jsonify({"error": "Only .log and .txt files are allowed"}), 400
+        try:
+            raw_bytes = base64.b64decode(content_b64)
+        except Exception:
+            return jsonify({"error": "Invalid Base64 file encoding"}), 400
 
-    fd, temp_path = tempfile.mkstemp(prefix="loglens_", suffix=ext)
-    try:
-        with os.fdopen(fd, "wb") as out:
-            while True:
-                chunk = uploaded.stream.read(CHUNK_SIZE)
-                if not chunk:
-                    break
-                out.write(chunk)
-    except Exception as exc:
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
-        return jsonify({"error": f"Failed to save upload: {exc}"}), 500
+        fd, temp_path = tempfile.mkstemp(prefix="loglens_", suffix=ext)
+        try:
+            with os.fdopen(fd, "wb") as out:
+                out.write(raw_bytes)
+        except Exception as exc:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            return jsonify({"error": f"Failed to save upload: {exc}"}), 500
+    else:
+        if "file" not in request.files:
+            return jsonify({"error": "Missing 'file' field in multipart upload"}), 400
 
-    job_id = _create_job(Path(uploaded.filename).name)
+        uploaded = request.files["file"]
+        if not uploaded.filename:
+            return jsonify({"error": "No file selected"}), 400
+
+        ext = Path(uploaded.filename).suffix.lower()
+        if ext not in {".log", ".txt"}:
+            return jsonify({"error": "Only .log and .txt files are allowed"}), 400
+
+        filename = uploaded.filename
+        fd, temp_path = tempfile.mkstemp(prefix="loglens_", suffix=ext)
+        try:
+            with os.fdopen(fd, "wb") as out:
+                while True:
+                    chunk = uploaded.stream.read(CHUNK_SIZE)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+        except Exception as exc:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            return jsonify({"error": f"Failed to save upload: {exc}"}), 500
+
+    job_id = _create_job(Path(filename).name)
     thread = threading.Thread(
         target=_run_analysis_job,
         args=(job_id, temp_path, True),
