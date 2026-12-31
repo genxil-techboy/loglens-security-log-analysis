@@ -3,9 +3,11 @@
 A simple Apache/Nginx log analyzer built with Flask and React. You upload a `.log` or `.txt` file (or use the built-in demo log), and it parses the lines, checks them against regex attack signatures, and shows a dashboard with attack stats, a timeline chart, top IPs, and a JSON export.
 
 ## Live links
+## Links
 
 - Frontend: https://loglens-security-log-analysis-9rsj.vercel.app
 - Backend: https://loglens-security-log-analysis-1jfl.onrender.com
+- GitHub Repo: https://github.com/genxil-techboy/loglens-security-log-analysis
 
 Render's free tier sleeps after inactivity, so the first request might take ~50 seconds to wake up.
 
